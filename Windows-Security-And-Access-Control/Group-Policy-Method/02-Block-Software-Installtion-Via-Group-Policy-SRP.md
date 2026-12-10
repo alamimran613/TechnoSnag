@@ -1,6 +1,6 @@
 # 🛡️ Block Software Installation Using Group Policy Editor (SRP)
 
-Software Restriction Policies (SRP) is a Windows security feature that allows administrators to control which applications and executable files can run on a computer. By configuring SRP through the Local Group Policy Editor, we can set **Disallowed** as the default security level, create an exception for applications located under `C:\`, and add a separate rule to block Microsoft Store. This guide walks through the complete configuration, explains the purpose of each rule, and shows the final SRP structure so you can verify the settings after applying the policy.
+Software Restriction Policies (SRP) is a Windows security feature that allows administrators to control which applications and executable files can run on a computer. By configuring SRP through the Local Group Policy Editor, we can set **Disallowed** as the default security level, create a `C:\` path rule with the **Basic User** security level, and add a separate rule to block Microsoft Store. This guide walks through the complete configuration, explains the purpose of each rule, and shows the final SRP structure so you can verify the settings after applying the policy.
 
 > ⚠️ **Windows Edition Requirement:** This tutorial requires **Windows 10/11 Pro, Enterprise, or Education edition**. The Local Group Policy Editor (`gpedit.msc`) is not available by default in Windows Home edition.
 
@@ -71,13 +71,13 @@ Executable without an allowed rule
            BLOCKED
 ```
 
-> ⚠️ **Important:** Do not stop here. Without an appropriate `C:\` **Unrestricted** rule, existing Windows applications can also be blocked.
+> ⚠️ **Important:** Do not stop here. With **Disallowed** as the default, programs need a matching rule to run. The next step adds a `C:\` path rule with **Basic User** security level.
 
 ---
 
-## 3. ✅ Allow Applications Under `C:\`
+## 3. 🛡️ Set the `C:\` Path Rule to Basic User
 
-Because **Disallowed** is now the default security level, applications located under `C:\` need an explicit **Unrestricted** path rule to continue running.
+Because **Disallowed** is now the default security level, programs matching the `C:\` path rule need an explicit rule to run. Set this rule to **Basic User** so matching programs run with restricted standard-user privileges.
 
 ### 📍 Open Additional Rules
 
@@ -104,14 +104,16 @@ C:\
 4. Set **Security level** to:
 
 ```text
-Unrestricted
+Basic User
 ```
 
 5. Click **Apply** → **OK**.
 
 ### ✅ Result
 
-Applications and Windows executables located under `C:\` can continue to run.
+Programs matching the `C:\` path rule are configured to run with the restricted **Basic User** security level rather than **Unrestricted** privileges.
+
+> ⚠️ **Important limitation:** Basic User is not a guaranteed blocker for every `.exe` installer. It can prevent installers that require administrative privileges from making system-wide changes, but some installers support per-user installation and may still run or install. Some existing applications may also require elevated privileges or behave differently under Basic User. Test important applications and installer types after applying the policy.
 
 ---
 
@@ -199,7 +201,7 @@ Software Restriction Policies
 Software Restriction Policies
 └── Additional Rules
     ├── C:\
-    │   └── Security Level: Unrestricted
+    │   └── Security Level: Basic User
     │
     └── %ProgramFiles%\WindowsApps\Microsoft.WindowsStore*
         └── Security Level: Disallowed
@@ -208,11 +210,13 @@ Software Restriction Policies
 ### 🎯 Expected Result
 
 - Executable files without an allowed rule are blocked by the default **Disallowed** security level.
-- Applications and Windows executables located under `C:\` can continue to run because of the **Unrestricted** path rule.
+- Programs matching the `C:\` path rule run with the **Basic User** security level (restricted standard-user privileges).
+- Basic User may prevent installers requiring administrator privileges from making system-wide changes, but it does **not** guarantee that all `.exe` installers are blocked; per-user installers may still run or install.
+- Some existing applications may require elevated privileges and could be affected by the Basic User setting, so test them after applying the policy.
 - Microsoft Store is targeted by the separate **Disallowed** path rule.
 - The configured policy takes effect after Group Policy is refreshed; a sign-out or restart may be required.
 
-> 💡 **Final check:** Reopen **Software Restriction Policies → Security Levels** and **Additional Rules** to confirm that the default level and both path rules match the structures shown above.
+> 💡 **Final check:** Reopen **Software Restriction Policies → Security Levels** and **Additional Rules**. Confirm that **Disallowed** is the default level, the `C:\` path rule is set to **Basic User**, and the Microsoft Store path rule is set to **Disallowed**. Then test your existing applications and the installer types you want to restrict.
 
 ---
 
